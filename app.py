@@ -81,4 +81,4 @@ def sprawdz_braki_i_ostrzezenia(df: pd.DataFrame, prog: int = 5):
 """
 with open("magazyn.py", "w", encoding="utf-8") as f:
     f.write(magazyn_content)
-print("Plik magazyn.py został pomyślnie zapisany z poprawnym kodowaniem.")
+print("Plik magazyn.py został pomyślnie zaktualizowany o poprawną składnię is not None.")
