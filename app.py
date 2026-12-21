@@ -1,6 +1,11 @@
 app_content = """import streamlit as st
 import pandas as pd
+import sys
+import importlib
+
+# Wymuszenie przeładowania modułu magazyn, aby uniknąć problemów z cache Streamlit
 import magazyn as mag
+importlib.reload(mag)
 
 # Konfiguracja strony głównej
 st.set_page_config(
