@@ -1,111 +1,87 @@
-app_content = """import streamlit as st
-import pandas as pd
-import sys
-import importlib
+# Zapisujemy plik magazyn.py zawierający czystą logikę biznesową w pandas
+magazyn_content = """import pandas as pd
+import random
 
-# Wymuszenie przeładowania modułu magazyn, aby uniknąć problemów z cache Streamlit
-import magazyn as mag
-importlib.reload(mag)
-
-# Konfiguracja strony głównej
-st.set_page_config(
-    page_title="System Zarządzania Magazynem",
-    page_icon="📦",
-    layout="wide"
-)
-
-st.title("📦 System Zarządzania Magazynem - Kawa & Herbata")
-st.write("Etap 1: Praca w pamięci RAM (brak zapisu na dysku). Dane trzymane w sesji użytkownika.")
-
-# Inicjalizacja danych w st.session_state (tylko raz na sesję)
-if "towary" not in st.session_state:
-    st.session_state["towary"] = mag.generuj_towary(seed=42)
-
-# Tworzenie układu kolumn (lewa: akcje/formularze, prawa: raporty i podgląd tabeli)
-col1, col2 = st.columns([1, 1])
-
-with col1:
-    st.subheader("📥/📤 Formularz operacji magazynowej")
+def generuj_towary(seed=42):
+    """
+    Generuje początkowy stan magazynowy wraz z cenami w sposób powtarzalny.
+    Zwraca DataFrame z kolumnami 'nazwa', 'liczba' oraz 'cena' (cena jedn. w PLN).
+    """
+    przykladowe_nazwy = [
+        "Matcha Latte Grade A",
+        "Matcha Cherry Blossom",
+        "Hojicha Roasted Tea",
+        "Czarna Herbata Yunnan",
+        "Matcha Podlaska Premium",
+        "Kawa Arabica Kolumbia",
+        "Zielona Sencha z Jaśminem",
+        "Herbata Earl Grey Classic"
+    ]
     
-    # Zastosowanie st.form zgodnie z wytycznymi
-    with st.form(key="operacja_magazynowa"):
-        typ_operacji = st.selectbox(
-            "Wybierz rodzaj operacji",
-            options=["Przyjęcie zewnętrze (PZ)", "Wydanie zewnętrzne (WZ)"]
-        )
+    rng = random.Random(seed)
+    
+    dane = []
+    for nazwa in przykladowe_nazwy:
+        liczba = rng.randint(3, 25)
+        # Losowa cena jednostkowa od 15.00 do 120.00 PLN
+        cena = round(rng.uniform(15.0, 120.0), 2)
+        dane.append({"nazwa": nazwa, "liczba": liczba, "cena": cena})
         
-        # Podpowiedź istniejących towarów lub możliwość wpisania nowego
-        lista_towarow = list(st.session_state["towary"]["nazwa"].values)
-        nazwa_towaru = st.selectbox(
-            "Wybierz istniejący towar (lub wpisz nowy poniżej)",
-            options=["--- NOWY TOWAR ---"] + lista_towarow
-        )
-        
-        nowy_towar_nazwa = st.text_input(
-            "Nazwa nowego towaru (użyj tylko jeśli wybrano '--- NOWY TOWAR ---')",
-            value=""
-        )
-        
-        ilosc = st.number_input(
-            "Ilość sztuk",
-            min_value=1,
-            step=1,
-            value=1
-        )
-        
-        submit_button = st.form_submit_button(label="Zatwierdź operację")
+    return pd.DataFrame(dane)
 
-    # Obsługa wysłania formularza
-    if submit_button:
-        # Ustalenie ostatecznej nazwy towaru
-        if nazwa_towaru == "--- NOWY TOWAR ---":
-            ostateczna_nazwa = nowy_towar_nazwa.strip()
-        else:
-            ostateczna_nazwa = nazwa_towaru
-            
-        if not ostateczna_nazwa:
-            st.error("Błąd: Nazwa towaru nie może być pusta!")
-        else:
-            try:
-                if typ_operacji == "Przyjęcie zewnętrze (PZ)":
-                    st.session_state["towary"] = mag.przyjecie(
-                        st.session_state["towary"], 
-                        ostateczna_nazwa, 
-                        int(ilosc)
-                    )
-                    st.success(f"Pomyślnie przyjęto towar: {ostateczna_nazwa} ({ilosc} szt.)")
-                else:  # Wydanie zewnętrzne (WZ)
-                    st.session_state["towary"] = mag.wydanie(
-                        st.session_state["towary"], 
-                        ostateczna_nazwa, 
-                        int(ilosc)
-                    )
-                    st.success(f"Pomyślnie wydano towar: {ostateczna_nazwa} ({ilosc} szt.)")
-            except ValueError as e:
-                # Pokazanie błędu biznesowego z logiki w st.error
-                st.error(f"Błąd operacji: {str(e)}")
+def przyjecie(df: pd.DataFrame, nazwa: str, n: int, cena: float = None) -> pd.DataFrame:
+    """
+    Zwiększa stan magazynowy towaru. Dla nowego towaru dodaje również cenę.
+    """
+    if n <= 0:
+        raise ValueError("Ilość przyjmowanego towaru musi być większa od zera!")
+        
+    nowy_df = df.copy()
+    nazwa_strip = nazwa.strip()
+    maska = nowy_df['nazwa'].str.lower() == nazwa_strip.lower()
+    
+    if maska.any():
+        indeks = nowy_df[maska].index[0]
+        nowy_df.loc[indeks, 'liczba'] += n
+        # Jeśli podano nową cenę przy przyjęciu, opcjonalnie aktualizujemy
+        if cena is not null and cena > 0:
+            nowy_df.loc[indeks, 'cena'] = round(cena, 2)
+    else:
+        # Dla nowego towaru wymagana jest cena
+        ostateczna_cena = round(cena, 2) if (cena is not None and cena > 0) else 20.0
+        nowy_wiersz = pd.DataFrame([{"nazwa": nazwa_strip, "liczba": n, "cena": ostateczna_cena}])
+        nowy_df = pd.concat([nowy_df, nowy_wiersz], ignore_index=True)
+        
+    return nowy_df
 
-with col2:
-    st.subheader("📊 Aktualny Stan Magazynowy")
-    
-    # Wyświetlenie aktualnej tabeli danych
-    st.dataframe(st.session_state["towary"], use_container_width=True, hide_index=True)
-    
-    # Dodatkowa Funkcja Logistyczna: Raport Braków i Ostrzeżeń
-    st.subheader("⚠️ Alert Systemu Logistycznego")
-    braki, ostrzezenia = mag.sprawdz_braki_i_ostrzezenia(st.session_state["towary"])
-    
-    if not braki.empty:
-        st.error("🔴 BRAK NA STANIE (Wymagane pilne zamówienie):")
-        st.dataframe(braki, use_container_width=True, hide_index=True)
+def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
+    """
+    Zmniejsza stan magazynowy towaru.
+    """
+    if n <= 0:
+        raise ValueError("Ilość wydawanego towaru musi być większa od zera!")
         
-    if not ostrzezenia.empty:
-        st.warning("🟡 NISKI STAN (Poniżej 5 sztuk - zaplanuj dostawę):")
-        st.dataframe(ostrzezenia, use_container_width=True, hide_index=True)
+    nowy_df = df.copy()
+    nazwa_strip = nazwa.strip()
+    maska = nowy_df['nazwa'].str.lower() == nazwa_strip.lower()
+    
+    if not maska.any():
+        raise ValueError(f"Towar '{nazwa_strip}' nie istnieje w magazynie!")
         
-    if braki.empty and ostrzezenia.empty:
-        st.info("🟢 Wszystkie stany magazynowe na bezpiecznym poziomie!")
+    indeks = nowy_df[maska].index[0]
+    obecna_ilosc = nowy_df.loc[indeks, 'liczba']
+    
+    if obecna_ilosc < n:
+        raise ValueError(f"Niewystarczająca ilość towaru! Dostępne: {obecna_ilosc}, żądano: {n}.")
+        
+    nowy_df.loc[indeks, 'liczba'] -= n
+    return nowy_df
+
+def sprawdz_braki_i_ostrzezenia(df: pd.DataFrame, prog: int = 5):
+    braki = df[df['liczba'] == 0]
+    ostrzezenia = df[(df['liczba'] > 0) & (df['liczba'] < prog)]
+    return braki, ostrzezenia
 """
-with open("app.py", "w", encoding="utf-8") as f:
-    f.write(app_content)
-print("Plik app.py został zapisany.")
+with open("magazyn.py", "w", encoding="utf-8") as f:
+    f.write(magazyn_content)
+print("Plik magazyn.py został zaktualizowany o wartości towarów.")
