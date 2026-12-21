@@ -22,38 +22,32 @@ col1, col2 = st.columns([1, 1])
 
 with col1:
     st.subheader("📥/📤 Formularz operacji magazynowej")
-    
     with st.form(key="operacja_magazynowa"):
         typ_operacji = st.selectbox(
             "Wybierz rodzaj operacji",
             options=["Przyjęcie zewnętrze (PZ)", "Wydanie zewnętrzne (WZ)"]
         )
-        
         lista_towarow = list(st.session_state["towary"]["nazwa"].values)
         nazwa_towaru = st.selectbox(
             "Wybierz istniejący towar (lub wpisz nowy poniżej)",
             options=["--- NOWY TOWAR ---"] + lista_towarow
         )
-        
         nowy_towar_nazwa = st.text_input(
             "Nazwa nowego towaru (użyj tylko jeśli wybrano '--- NOWY TOWAR ---')",
             value=""
         )
-        
         nowy_towar_cena = st.number_input(
             "Cena jednostkowa w PLN (tylko dla nowego towaru lub zmiany ceny przy PZ)",
             min_value=0.0,
             step=0.5,
             value=25.0
         )
-        
         ilosc = st.number_input(
             "Ilość sztuk",
             min_value=1,
             step=1,
             value=1
         )
-        
         submit_button = st.form_submit_button(label="Zatwierdź operację")
 
     if submit_button:
@@ -88,10 +82,8 @@ with col1:
 
 with col2:
     st.subheader("📊 Aktualny Stan Magazynowy z Wyceną")
-    
     df_wyswietl = st.session_state["towary"].copy()
     df_wyswietl["wartość (PLN)"] = round(df_wyswietl["liczba"] * df_wyswietl["cena"], 2)
-    
     st.dataframe(df_wyswietl, use_container_width=True, hide_index=True)
     
     razem_sztuk = int(df_wyswietl["liczba"].sum())
@@ -103,18 +95,15 @@ with col2:
     
     st.subheader("⚠️ Alert Systemu Logistycznego")
     braki, ostrzezenia = mag.sprawdz_braki_i_ostrzezenia(st.session_state["towary"])
-    
     if not braki.empty:
         st.error("🔴 BRAK NA STANIE (Wymagane pilne zamówienie):")
         st.dataframe(braki, use_container_width=True, hide_index=True)
-        
     if not ostrzezenia.empty:
         st.warning("🟡 NISKI STAN (Poniżej 5 sztuk - zaplanuj dostawę):")
         st.dataframe(ostrzezenia, use_container_width=True, hide_index=True)
-        
     if braki.empty and ostrzezenia.empty:
         st.info("🟢 Wszystkie stany magazynowe na bezpiecznym poziomie!")
 """
 with open("app.py", "w", encoding="utf-8") as f:
     f.write(app_content)
-print("Plik app.py został pomyślnie zaktualizowany o wycenę i wskaźniki KPI.")
+print("Plik app.py został pomyślnie zaktualizowany.")
