@@ -2,10 +2,6 @@ magazyn_content = """import pandas as pd
 import random
 
 def generuj_towary(seed=42):
-    """
-    Generuje początkowy stan magazynowy wraz z cenami w sposób powtarzalny.
-    Zwraca DataFrame z kolumnami 'nazwa', 'liczba' oraz 'cena' (cena jedn. w PLN).
-    """
     przykladowe_nazwy = [
         "Matcha Latte Grade A",
         "Matcha Cherry Blossom",
@@ -16,28 +12,20 @@ def generuj_towary(seed=42):
         "Zielona Sencha z Jaśminem",
         "Herbata Earl Grey Classic"
     ]
-    
     rng = random.Random(seed)
-    
     dane = []
     for nazwa in przykladowe_nazwy:
         liczba = rng.randint(3, 25)
         cena = round(rng.uniform(15.0, 120.0), 2)
         dane.append({"nazwa": nazwa, "liczba": liczba, "cena": cena})
-        
     return pd.DataFrame(dane)
 
 def przyjecie(df: pd.DataFrame, nazwa: str, n: int, cena: float = None) -> pd.DataFrame:
-    """
-    Zwiększa stan magazynowy towaru. Dla nowego towaru dodaje również cenę.
-    """
     if n <= 0:
         raise ValueError("Ilość przyjmowanego towaru musi być większa od zera!")
-        
     nowy_df = df.copy()
     nazwa_strip = nazwa.strip()
     maska = nowy_df['nazwa'].str.lower() == nazwa_strip.lower()
-    
     if maska.any():
         indeks = nowy_df[maska].index[0]
         nowy_df.loc[indeks, 'liczba'] += n
@@ -47,29 +35,20 @@ def przyjecie(df: pd.DataFrame, nazwa: str, n: int, cena: float = None) -> pd.Da
         ostateczna_cena = round(cena, 2) if (cena is not None and cena > 0) else 25.0
         nowy_wiersz = pd.DataFrame([{"nazwa": nazwa_strip, "liczba": n, "cena": ostateczna_cena}])
         nowy_df = pd.concat([nowy_df, nowy_wiersz], ignore_index=True)
-        
     return nowy_df
 
 def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
-    """
-    Zmniejsza stan magazynowy towaru.
-    """
     if n <= 0:
         raise ValueError("Ilość wydawanego towaru musi być większa od zera!")
-        
     nowy_df = df.copy()
     nazwa_strip = nazwa.strip()
     maska = nowy_df['nazwa'].str.lower() == nazwa_strip.lower()
-    
     if not maska.any():
         raise ValueError(f"Towar '{nazwa_strip}' nie istnieje w magazynie!")
-        
     indeks = nowy_df[maska].index[0]
     obecna_ilosc = nowy_df.loc[indeks, 'liczba']
-    
     if obecna_ilosc < n:
         raise ValueError(f"Niewystarczająca ilość towaru! Dostępne: {obecna_ilosc}, żądano: {n}.")
-        
     nowy_df.loc[indeks, 'liczba'] -= n
     return nowy_df
 
@@ -80,4 +59,4 @@ def sprawdz_braki_i_ostrzezenia(df: pd.DataFrame, prog: int = 5):
 """
 with open("magazyn.py", "w", encoding="utf-8") as f:
     f.write(magazyn_content)
-print("Plik magazyn.py został zaktualizowany o obsługę cen i wyceny.")
+print("Plik magazyn.py został zapisany.")
